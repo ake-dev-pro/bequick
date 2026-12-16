@@ -10,9 +10,5 @@
 - **Kolaydan Zora İlerleme:** Her 5 yakalamada seviye atlanır; hız artar ve yeni QTE hareketleri açılır (*Yaklaşma, Zıplama, Kayma, Düşme, Dönerek Gelme, Süper Hız*).
 - **Skor Tablosu & Meydan Okuma Linki 🔗:** Skorlar tarayıcıda saklanır. Oyun sonunda **"Meydan Oku"** butonuna basıp linki WhatsApp/Discord'dan arkadaşlarına atabilirsin — linki açan kişi senin skorunu kendi tablosunda hedef olarak görür!
 
-## 🚀 GitHub Pages ile Yayınlama (Ücretsiz)
-1. Bu klasörü yeni bir GitHub reposuna yükle (`index.html`, `manifest.json`, `assets/`, `css/`, `js/`).
-2. GitHub repo sayfasında **Settings → Pages** sekmesine git.
-3. **Build and deployment → Source** kısmında `Deploy from a branch` seç, branch olarak `main` (klasör: `/ (root)`) seçip **Save** de.
-4. 1-2 dakika içinde `https://<kullanici-adin>.github.io/<repo-adin>/` adresinden hem telefondan hem bilgisayardan oynayabilirsin!
-5. *(İsteğe bağlı)* Telefonda tarayıcı menüsünden **"Ana Ekrana Ekle"** dersen uygulama gibi tam ekran açılır.
+## 🚀 Oynamak için https://ake-dev-pro.github.io/bequick/
+### Telefonda tarayıcı menüsünden **"Ana Ekrana Ekle"** dersen uygulama gibi tam ekran açılır.
