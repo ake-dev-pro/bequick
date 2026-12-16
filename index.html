@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FF6B9D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="description" content="bequick — Üzerine gelen sevimli karakterleri tam isabetle yakala! Hızlı refleks ve zamanlama oyunu." />
+  <title>bequick — Sevimli Refleks Oyunu</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Fullscreen Playfield Canvas -->
+    <canvas id="gameCanvas" aria-label="bequick oyun alanı"></canvas>
+
+    <!-- Top Gameplay HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div id="livesDisplay" class="lives-pill" aria-label="Canlar"></div>
+      </div>
+
+      <div class="hud-center">
+        <div id="scoreDisplay" class="score-value">0</div>
+        <div id="comboBadge" class="combo-badge hidden">x2 COMBO</div>
+      </div>
+
+      <div class="hud-right">
+        <div id="levelPill" class="level-pill">Lv.1</div>
+        <button id="hudSoundBtn" class="icon-btn" aria-label="Sesi aç/kapat" title="Ses">🔊</button>
+        <button id="pauseBtn" class="icon-btn" aria-label="Duraklat" title="Duraklat">⏸</button>
+      </div>
+    </header>
+
+    <!-- START / MAIN MENU OVERLAY -->
+    <section id="menuScreen" class="overlay-screen">
+      <div class="top-utility-bar">
+        <button id="langToggleBtn" class="mini-pill-btn" aria-label="Dil değiştir">TR / EN</button>
+        <button id="menuSoundBtn" class="icon-btn" aria-label="Sesi aç/kapat">🔊</button>
+      </div>
+
+      <div class="menu-card">
+        <!-- Friend Challenge Banner (shown if opened via ?c=...) -->
+        <div id="challengeBanner" class="challenge-banner hidden"></div>
+
+        <!-- Cute Animated Brand Logo -->
+        <div class="brand-hero">
+          <img src="./assets/icon.svg" alt="bequick logosu" class="brand-icon" />
+          <div class="brand-title-wrap">
+            <h1 class="brand-title">be<span>quick</span></h1>
+            <p class="brand-tagline" data-i18n="tagline">Tam isabetle yakala, refleksini kanıtla! ⚡</p>
+          </div>
+        </div>
+
+        <!-- Best Score Pill -->
+        <div class="best-score-strip">
+          <span data-i18n="yourBest">En İyi Skorun</span>
+          <strong id="menuBestScore">0</strong>
+        </div>
+
+        <!-- Player Profile (Avatar + Nickname) -->
+        <div class="profile-box">
+          <div id="avatarPicker" class="avatar-picker" role="radiogroup" aria-label="Avatar seç"></div>
+          <input
+            id="playerNameInput"
+            type="text"
+            maxlength="16"
+            autocomplete="off"
+            placeholder="Oyuncu adın..."
+            data-i18n-placeholder="namePlaceholder"
+          />
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <button id="playBtn" class="btn btn-primary btn-lg" data-i18n="playBtn">
+          OYNA! ▶
+        </button>
+
+        <div class="menu-secondary-row">
+          <button id="leaderboardBtn" class="btn btn-secondary" data-i18n="leaderboardBtn">
+            🏆 Skor Tablosu
+          </button>
+          <button id="howToPlayBtn" class="btn btn-soft" data-i18n="howToPlayBtn">
+            ❓ Nasıl Oynanır
+          </button>
+        </div>
+      </div>
+
+      <footer class="menu-footer" data-i18n="footerTip">
+        Mobil: Ekrana dokun · PC: Tıkla veya Boşluk (Space)
+      </footer>
+    </section>
+
+    <!-- PAUSE MODAL -->
+    <section id="pauseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card compact">
+        <h2 class="modal-title" data-i18n="pausedTitle">Duraklatıldı ⏸</h2>
+        <p class="modal-subtitle" data-i18n="pausedDesc">Bir nefes al, hazırsan devam edelim!</p>
+        <div class="modal-actions-col">
+          <button id="resumeBtn" class="btn btn-primary" data-i18n="resumeBtn">Devam Et ▶</button>
+          <button id="restartFromPauseBtn" class="btn btn-secondary" data-i18n="restartBtn">Baştan Başla 🔄</button>
+          <button id="quitToMenuBtn" class="btn btn-soft" data-i18n="menuBtn">Ana Menü 🏠</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW TO PLAY MODAL -->
+    <section id="howToPlayModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" data-i18n="howTitle">Nasıl Oynanır? ✨</h2>
+          <button class="icon-btn close-modal-btn" data-close="howToPlayModal" aria-label="Kapat">✕</button>
+        </div>
+        <ul class="rules-list">
+          <li>
+            <span class="rule-emoji">🎯</span>
+            <div>
+              <strong data-i18n="rule1Title">Tam İzine Oturt!</strong>
+              <p data-i18n="rule1Desc">Sevimli karakter üzerine gelirken kesikli çizgiye tam oturduğu anda ekrana dokun!</p>
+            </div>
+          </li>
+          <li>
+            <span class="rule-emoji">❤️</span>
+            <div>
+              <strong data-i18n="rule2Title">3 Canın Var</strong>
+              <p data-i18n="rule2Desc">Çok erken, çok geç basarsan veya kaçırırsan 1 can gider. Altın Mochi yakalarsan +1 can kazanırsın!</p>
+            </div>
+          </li>
+          <li>
+            <span class="rule-emoji">🌈</span>
+            <div>
+              <strong data-i18n="rule3Title">Kombo & Fever Modu</strong>
+              <p data-i18n="rule3Desc">Üst üste 5 isabet yaparsan Fever x2 başlar! Her 5 yakalamada oyun hızlanır ve yeni hareketler açılır.</p>
+            </div>
+          </li>
+        </ul>
+        <button class="btn btn-primary full-width close-modal-btn" data-close="howToPlayModal" data-i18n="gotItBtn">
+          Anladım! 🚀
+        </button>
+      </div>
+    </section>
+
+    <!-- LEADERBOARD MODAL -->
+    <section id="leaderboardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" data-i18n="lbTitle">🏆 Skor Tablosu</h2>
+          <button class="icon-btn close-modal-btn" data-close="leaderboardModal" aria-label="Kapat">✕</button>
+        </div>
+        <p class="lb-hint" data-i18n="lbHint">Skorunu paylaşıp arkadaşlarına meydan oku!</p>
+        <div id="leaderboardList" class="lb-list"></div>
+        <div class="lb-footer-actions">
+          <button id="resetLbBtn" class="text-link-btn" data-i18n="resetLbBtn">Skorları Sıfırla</button>
+          <button class="btn btn-primary close-modal-btn" data-close="leaderboardModal" data-i18n="closeBtn">Kapat</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME OVER SCREEN -->
+    <section id="gameOverScreen" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card gameover-card">
+        <div id="newBestBadge" class="new-best-badge hidden" data-i18n="newBest">🎉 YENİ REKOR!</div>
+        <div id="rankEmoji" class="rank-big-emoji">🌟</div>
+        <h2 class="modal-title" data-i18n="gameOverTitle">Oyun Bitti!</h2>
+        <div id="rankTitleText" class="rank-pill">Hızlı Pati 🐾</div>
+
+        <div class="final-score-box">
+          <span data-i18n="scoreLabel">SKOR</span>
+          <strong id="finalScore">0</strong>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <span data-i18n="statAccuracy">İsabet</span>
+            <strong id="statAccuracy">0%</strong>
+          </div>
+          <div class="stat-tile">
+            <span data-i18n="statPerfects">Tam İsabet</span>
+            <strong id="statPerfects">0</strong>
+          </div>
+          <div class="stat-tile">
+            <span data-i18n="statCombo">Max Kombo</span>
+            <strong id="statCombo">0</strong>
+          </div>
+          <div class="stat-tile">
+            <span data-i18n="statLevel">Seviye</span>
+            <strong id="statLevel">1</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions-col">
+          <button id="playAgainBtn" class="btn btn-primary btn-lg" data-i18n="playAgainBtn">Tekrar Oyna! 🔄</button>
+          <div class="menu-secondary-row">
+            <button id="shareScoreBtn" class="btn btn-accent" data-i18n="shareBtn">🔗 Meydan Oku</button>
+            <button id="goLeaderboardBtn" class="btn btn-secondary" data-i18n="leaderboardShort">🏆 Tablo</button>
+          </div>
+          <button id="goMenuBtn" class="btn btn-soft" data-i18n="menuBtn">Ana Menü 🏠</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
