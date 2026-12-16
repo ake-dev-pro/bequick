@@ -1,14 +1,12 @@
 /**
- * bequick — Cute procedural vector characters
- * Each character exposes:
- *   id, name, accent, isBonus
- *   traceOutline(ctx, r)  -> traces the exact outer silhouette centered at (0,0) for radius r
- *   draw(ctx, r, mood)    -> renders the full colorful character ('normal' | 'happy' | 'dizzy')
+ * bequick v4 — Animated Cute Vector Characters + Bomb Trap + Boss King
+ * Every character supports `draw(ctx, r, mood, animTime)` with lively breathing,
+ * wiggling ears, blinking, surprised sweet-spot expression, and animated effects!
  */
 
 const OUTLINE_COLOR = '#4A2E4B';
 
-function drawEyes(ctx, r, mood, yOffset = -0.05, spread = 0.28, eyeSize = 0.095) {
+function drawEyes(ctx, r, mood, yOffset = -0.05, spread = 0.28, eyeSize = 0.095, animTime = 0) {
   const lx = -r * spread;
   const rx = r * spread;
   const y = r * yOffset;
@@ -20,7 +18,6 @@ function drawEyes(ctx, r, mood, yOffset = -0.05, spread = 0.28, eyeSize = 0.095)
   ctx.lineJoin = 'round';
 
   if (mood === 'happy') {
-    // Happy curved ^ ^ eyes
     ctx.lineWidth = Math.max(2.5, r * 0.065);
     [lx, rx].forEach((x) => {
       ctx.beginPath();
@@ -28,7 +25,6 @@ function drawEyes(ctx, r, mood, yOffset = -0.05, spread = 0.28, eyeSize = 0.095)
       ctx.stroke();
     });
   } else if (mood === 'dizzy') {
-    // Dizzy X X eyes
     ctx.lineWidth = Math.max(2.5, r * 0.06);
     const s = er * 0.9;
     [lx, rx].forEach((x) => {
@@ -39,15 +35,48 @@ function drawEyes(ctx, r, mood, yOffset = -0.05, spread = 0.28, eyeSize = 0.095)
       ctx.lineTo(x - s, y + s);
       ctx.stroke();
     });
+  } else if (mood === 'angry') {
+    // Cheeky evil/mischievous eyes for Bomb Puff!
+    [lx, rx].forEach((x, idx) => {
+      const dir = idx === 0 ? 1 : -1;
+      ctx.fillStyle = '#FFE45E';
+      ctx.beginPath();
+      ctx.arc(x, y, er * 1.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = OUTLINE_COLOR;
+      ctx.beginPath();
+      ctx.arc(x, y + er * 0.1, er * 0.52, 0, Math.PI * 2);
+      ctx.fill();
+      // Angry brow
+      ctx.lineWidth = Math.max(2.5, r * 0.065);
+      ctx.beginPath();
+      ctx.moveTo(x - dir * er * 1.3, y - er * 1.2);
+      ctx.lineTo(x + dir * er * 1.2, y - er * 0.45);
+      ctx.stroke();
+    });
   } else {
-    // Shiny kawaii dot eyes
+    // Periodic cute blink!
+    const blinkCycle = animTime % 3.2;
+    const isBlinking = mood === 'normal' && blinkCycle > 3.05;
+    if (isBlinking) {
+      ctx.lineWidth = Math.max(2.5, r * 0.06);
+      [lx, rx].forEach((x) => {
+        ctx.beginPath();
+        ctx.moveTo(x - er, y);
+        ctx.lineTo(x + er, y);
+        ctx.stroke();
+      });
+      return;
+    }
+
+    const scaleEye = mood === 'alert' ? 1.22 : 1.0;
     [lx, rx].forEach((x) => {
       ctx.beginPath();
-      ctx.arc(x, y, er, 0, Math.PI * 2);
+      ctx.arc(x, y, er * scaleEye, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#FFFFFF';
       ctx.beginPath();
-      ctx.arc(x + er * 0.32, y - er * 0.32, er * 0.36, 0, Math.PI * 2);
+      ctx.arc(x + er * 0.32, y - er * 0.32, er * 0.38 * scaleEye, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = OUTLINE_COLOR;
     });
@@ -71,7 +100,6 @@ function drawCuteMouth(ctx, r, mood, yOffset = 0.12, type = 'smile') {
   ctx.lineJoin = 'round';
 
   if (mood === 'dizzy') {
-    // Wavy oops mouth
     ctx.beginPath();
     ctx.moveTo(-r * 0.14, y + r * 0.02);
     ctx.quadraticCurveTo(-r * 0.07, y - r * 0.06, 0, y + r * 0.02);
@@ -80,8 +108,17 @@ function drawCuteMouth(ctx, r, mood, yOffset = 0.12, type = 'smile') {
     return;
   }
 
+  if (mood === 'alert') {
+    // Surprised cute 'o' mouth when right in the sweet spot!
+    ctx.fillStyle = '#FF7B9C';
+    ctx.beginPath();
+    ctx.arc(0, y + r * 0.02, r * 0.095, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    return;
+  }
+
   if (mood === 'happy') {
-    // Open happy D mouth
     ctx.fillStyle = '#FF7B9C';
     ctx.beginPath();
     ctx.arc(0, y - r * 0.02, r * 0.14, 0, Math.PI);
@@ -104,6 +141,11 @@ function drawCuteMouth(ctx, r, mood, yOffset = 0.12, type = 'smile') {
   }
 }
 
+function applyAliveSquish(ctx, animTime, speed = 8, amp = 0.045) {
+  const s = Math.sin(animTime * speed) * amp;
+  ctx.scale(1 + s, 1 - s);
+}
+
 export const CHARACTERS = [
   // 1. Mochi Cat
   {
@@ -112,21 +154,18 @@ export const CHARACTERS = [
     accent: '#FF6B9D',
     traceOutline(ctx, r) {
       ctx.beginPath();
-      // Left ear up
       ctx.moveTo(-r * 0.72, -r * 0.28);
       ctx.quadraticCurveTo(-r * 0.86, -r * 0.92, -r * 0.34, -r * 0.66);
-      // Top head bridge
       ctx.quadraticCurveTo(0, -r * 0.78, r * 0.34, -r * 0.66);
-      // Right ear up
       ctx.quadraticCurveTo(r * 0.86, -r * 0.92, r * 0.72, -r * 0.28);
-      // Right cheek + bottom + left cheek
       ctx.bezierCurveTo(r * 1.05, r * 0.18, r * 0.82, r * 0.84, 0, r * 0.84);
       ctx.bezierCurveTo(-r * 0.82, r * 0.84, -r * 1.05, r * 0.18, -r * 0.72, -r * 0.28);
       ctx.closePath();
     },
-    draw(ctx, r, mood = 'normal') {
+    draw(ctx, r, mood = 'normal', animTime = 0) {
       const lw = Math.max(3, r * 0.075);
       ctx.save();
+      applyAliveSquish(ctx, animTime, 9, 0.04);
       this.traceOutline(ctx, r);
       ctx.fillStyle = '#FFFDF9';
       ctx.fill();
@@ -135,7 +174,6 @@ export const CHARACTERS = [
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Inner pink ears
       ctx.fillStyle = '#FFB3C6';
       [-1, 1].forEach((dir) => {
         ctx.beginPath();
@@ -145,7 +183,6 @@ export const CHARACTERS = [
         ctx.fill();
       });
 
-      // Forehead stripes
       ctx.strokeStyle = '#FFD1DC';
       ctx.lineWidth = Math.max(2, r * 0.055);
       ctx.lineCap = 'round';
@@ -156,20 +193,20 @@ export const CHARACTERS = [
         ctx.stroke();
       });
 
-      // Whiskers
+      const wTw = Math.sin(animTime * 11) * r * 0.03;
       ctx.strokeStyle = OUTLINE_COLOR;
       ctx.lineWidth = Math.max(1.8, r * 0.035);
       [-1, 1].forEach((dir) => {
         ctx.beginPath();
         ctx.moveTo(dir * r * 0.58, r * 0.05);
-        ctx.lineTo(dir * r * 0.82, r * 0.0);
+        ctx.lineTo(dir * r * 0.82, wTw);
         ctx.moveTo(dir * r * 0.58, r * 0.18);
-        ctx.lineTo(dir * r * 0.8, r * 0.24);
+        ctx.lineTo(dir * r * 0.8, r * 0.24 - wTw);
         ctx.stroke();
       });
 
       drawBlush(ctx, r, 0.18, 0.48);
-      drawEyes(ctx, r, mood, 0.02, 0.28, 0.095);
+      drawEyes(ctx, r, mood, 0.02, 0.28, 0.095, animTime);
       drawCuteMouth(ctx, r, mood, 0.18, 'cat');
       ctx.restore();
     },
@@ -182,21 +219,18 @@ export const CHARACTERS = [
     accent: '#A67BFF',
     traceOutline(ctx, r) {
       ctx.beginPath();
-      // Left ear
       ctx.moveTo(-r * 0.54, -r * 0.18);
       ctx.bezierCurveTo(-r * 0.72, -r * 1.08, -r * 0.12, -r * 1.12, -r * 0.16, -r * 0.44);
-      // Forehead dip
       ctx.quadraticCurveTo(0, -r * 0.48, r * 0.16, -r * 0.44);
-      // Right ear
       ctx.bezierCurveTo(r * 0.12, -r * 1.12, r * 0.72, -r * 1.08, r * 0.54, -r * 0.18);
-      // Round cheeks & chin
       ctx.bezierCurveTo(r * 0.96, r * 0.08, r * 0.88, r * 0.88, 0, r * 0.88);
       ctx.bezierCurveTo(-r * 0.88, r * 0.88, -r * 0.96, r * 0.08, -r * 0.54, -r * 0.18);
       ctx.closePath();
     },
-    draw(ctx, r, mood = 'normal') {
+    draw(ctx, r, mood = 'normal', animTime = 0) {
       const lw = Math.max(3, r * 0.075);
       ctx.save();
+      applyAliveSquish(ctx, animTime, 10, 0.05);
       this.traceOutline(ctx, r);
       ctx.fillStyle = '#F7F1FF';
       ctx.fill();
@@ -205,18 +239,17 @@ export const CHARACTERS = [
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Inner ears
       ctx.fillStyle = '#FFC2D9';
+      const earWig = Math.sin(animTime * 12) * 0.06;
       [-1, 1].forEach((dir) => {
         ctx.beginPath();
-        ctx.ellipse(dir * r * 0.36, -r * 0.62, r * 0.11, r * 0.28, dir * 0.15, 0, Math.PI * 2);
+        ctx.ellipse(dir * r * 0.36, -r * 0.62, r * 0.11, r * 0.28, dir * (0.15 + earWig), 0, Math.PI * 2);
         ctx.fill();
       });
 
       drawBlush(ctx, r, 0.3, 0.48, 'rgba(255, 145, 185, 0.68)');
-      drawEyes(ctx, r, mood, 0.14, 0.28, 0.092);
+      drawEyes(ctx, r, mood, 0.14, 0.28, 0.092, animTime);
 
-      // Little pink nose
       ctx.fillStyle = '#FF7AA2';
       ctx.beginPath();
       ctx.ellipse(0, r * 0.24, r * 0.075, r * 0.055, 0, 0, Math.PI * 2);
@@ -234,21 +267,18 @@ export const CHARACTERS = [
     accent: '#FF9B54',
     traceOutline(ctx, r) {
       ctx.beginPath();
-      // Left ear arc
       ctx.moveTo(-r * 0.72, -r * 0.25);
       ctx.arc(-r * 0.58, -r * 0.56, r * 0.29, Math.PI * 0.75, Math.PI * 1.92);
-      // Top head
       ctx.quadraticCurveTo(0, -r * 0.78, r * 0.32, -r * 0.64);
-      // Right ear arc
       ctx.arc(r * 0.58, -r * 0.56, r * 0.29, Math.PI * 1.08, Math.PI * 0.25);
-      // Round face
       ctx.bezierCurveTo(r * 1.02, r * 0.2, r * 0.84, r * 0.86, 0, r * 0.86);
       ctx.bezierCurveTo(-r * 0.84, r * 0.86, -r * 1.02, r * 0.2, -r * 0.72, -r * 0.25);
       ctx.closePath();
     },
-    draw(ctx, r, mood = 'normal') {
+    draw(ctx, r, mood = 'normal', animTime = 0) {
       const lw = Math.max(3, r * 0.075);
       ctx.save();
+      applyAliveSquish(ctx, animTime, 7.5, 0.04);
       this.traceOutline(ctx, r);
       ctx.fillStyle = '#E6A972';
       ctx.fill();
@@ -257,7 +287,6 @@ export const CHARACTERS = [
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Inner ears
       ctx.fillStyle = '#FFE3C2';
       [-1, 1].forEach((dir) => {
         ctx.beginPath();
@@ -265,16 +294,14 @@ export const CHARACTERS = [
         ctx.fill();
       });
 
-      // Cream muzzle
       ctx.fillStyle = '#FFF3E2';
       ctx.beginPath();
       ctx.ellipse(0, r * 0.24, r * 0.32, r * 0.24, 0, 0, Math.PI * 2);
       ctx.fill();
 
       drawBlush(ctx, r, 0.18, 0.52, 'rgba(255, 118, 118, 0.55)');
-      drawEyes(ctx, r, mood, -0.02, 0.3, 0.09);
+      drawEyes(ctx, r, mood, -0.02, 0.3, 0.09, animTime);
 
-      // Bear nose
       ctx.fillStyle = OUTLINE_COLOR;
       ctx.beginPath();
       ctx.ellipse(0, r * 0.15, r * 0.11, r * 0.08, 0, 0, Math.PI * 2);
@@ -316,12 +343,13 @@ export const CHARACTERS = [
       }
       ctx.closePath();
     },
-    draw(ctx, r, mood = 'normal') {
+    draw(ctx, r, mood = 'normal', animTime = 0) {
       const lw = Math.max(3, r * 0.075);
       ctx.save();
+      applyAliveSquish(ctx, animTime, 11, 0.045);
       this.traceOutline(ctx, r);
       const grad = ctx.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r);
-      grad.addColorStop(0, '#FFF59D');
+      grad.addColorStop(0, '#FFF9C4');
       grad.addColorStop(1, '#FFD152');
       ctx.fillStyle = grad;
       ctx.fill();
@@ -331,7 +359,7 @@ export const CHARACTERS = [
       ctx.stroke();
 
       drawBlush(ctx, r, 0.14, 0.36, 'rgba(255, 130, 140, 0.65)');
-      drawEyes(ctx, r, mood, -0.02, 0.21, 0.085);
+      drawEyes(ctx, r, mood, -0.02, 0.21, 0.085, animTime);
       drawCuteMouth(ctx, r, mood, 0.15, 'smile');
       ctx.restore();
     },
@@ -351,9 +379,10 @@ export const CHARACTERS = [
       ctx.bezierCurveTo(r * 1.08, r * 0.04, r * 1.02, r * 0.56, r * 0.6, r * 0.56);
       ctx.closePath();
     },
-    draw(ctx, r, mood = 'normal') {
+    draw(ctx, r, mood = 'normal', animTime = 0) {
       const lw = Math.max(3, r * 0.075);
       ctx.save();
+      applyAliveSquish(ctx, animTime, 7, 0.045);
       this.traceOutline(ctx, r);
       const grad = ctx.createLinearGradient(0, -r * 0.8, 0, r * 0.6);
       grad.addColorStop(0, '#FFFFFF');
@@ -366,7 +395,7 @@ export const CHARACTERS = [
       ctx.stroke();
 
       drawBlush(ctx, r, 0.2, 0.42, 'rgba(255, 140, 175, 0.62)');
-      drawEyes(ctx, r, mood, 0.04, 0.25, 0.088);
+      drawEyes(ctx, r, mood, 0.04, 0.25, 0.088, animTime);
       drawCuteMouth(ctx, r, mood, 0.22, 'smile');
       ctx.restore();
     },
@@ -379,21 +408,18 @@ export const CHARACTERS = [
     accent: '#4CD97B',
     traceOutline(ctx, r) {
       ctx.beginPath();
-      // Left eye bump
       ctx.moveTo(-r * 0.78, -r * 0.1);
       ctx.arc(-r * 0.44, -r * 0.46, r * 0.34, Math.PI * 0.82, Math.PI * 1.92);
-      // Bridge between eyes
       ctx.quadraticCurveTo(0, -r * 0.48, r * 0.12, -r * 0.52);
-      // Right eye bump
       ctx.arc(r * 0.44, -r * 0.46, r * 0.34, Math.PI * 1.08, Math.PI * 0.18);
-      // Wide chubby frog cheeks
       ctx.bezierCurveTo(r * 1.08, r * 0.12, r * 0.92, r * 0.76, 0, r * 0.76);
       ctx.bezierCurveTo(-r * 0.92, r * 0.76, -r * 1.08, r * 0.12, -r * 0.78, -r * 0.1);
       ctx.closePath();
     },
-    draw(ctx, r, mood = 'normal') {
+    draw(ctx, r, mood = 'normal', animTime = 0) {
       const lw = Math.max(3, r * 0.075);
       ctx.save();
+      applyAliveSquish(ctx, animTime, 9.5, 0.05);
       this.traceOutline(ctx, r);
       ctx.fillStyle = '#8BE78B';
       ctx.fill();
@@ -402,13 +428,11 @@ export const CHARACTERS = [
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Lighter belly/chin patch
       ctx.fillStyle = '#E4FFD8';
       ctx.beginPath();
       ctx.ellipse(0, r * 0.44, r * 0.55, r * 0.24, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // White eye sclera inside bumps
       ctx.fillStyle = '#FFFFFF';
       [-1, 1].forEach((dir) => {
         ctx.beginPath();
@@ -416,7 +440,7 @@ export const CHARACTERS = [
         ctx.fill();
       });
 
-      drawEyes(ctx, r, mood, -0.44, 0.44, 0.1);
+      drawEyes(ctx, r, mood, -0.44, 0.44, 0.1, animTime);
       drawBlush(ctx, r, 0.12, 0.54, 'rgba(255, 130, 155, 0.7)');
       drawCuteMouth(ctx, r, mood, 0.12, 'smile');
       ctx.restore();
@@ -430,7 +454,6 @@ export const CHARACTERS = [
     accent: '#F4A261',
     traceOutline(ctx, r) {
       ctx.beginPath();
-      // Rounded bread top shoulders + flat-ish bottom
       ctx.moveTo(-r * 0.66, r * 0.76);
       ctx.lineTo(-r * 0.66, -r * 0.18);
       ctx.bezierCurveTo(-r * 0.94, -r * 0.58, -r * 0.48, -r * 0.94, 0, -r * 0.82);
@@ -441,10 +464,10 @@ export const CHARACTERS = [
       ctx.quadraticCurveTo(-r * 0.66, r * 0.88, -r * 0.66, r * 0.76);
       ctx.closePath();
     },
-    draw(ctx, r, mood = 'normal') {
+    draw(ctx, r, mood = 'normal', animTime = 0) {
       const lw = Math.max(3, r * 0.075);
       ctx.save();
-      // Crust
+      applyAliveSquish(ctx, animTime, 8.5, 0.04);
       this.traceOutline(ctx, r);
       ctx.fillStyle = '#D98E4E';
       ctx.fill();
@@ -453,7 +476,6 @@ export const CHARACTERS = [
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Inner soft bread
       ctx.save();
       ctx.scale(0.84, 0.84);
       this.traceOutline(ctx, r);
@@ -461,10 +483,9 @@ export const CHARACTERS = [
       ctx.fill();
       ctx.restore();
 
-      // Melting butter square on forehead
       ctx.save();
       ctx.translate(0, -r * 0.44);
-      ctx.rotate(-0.08);
+      ctx.rotate(-0.08 + Math.sin(animTime * 9) * 0.07);
       ctx.fillStyle = '#FFE45E';
       ctx.strokeStyle = OUTLINE_COLOR;
       ctx.lineWidth = Math.max(2, r * 0.045);
@@ -475,7 +496,7 @@ export const CHARACTERS = [
       ctx.restore();
 
       drawBlush(ctx, r, 0.24, 0.38);
-      drawEyes(ctx, r, mood, 0.08, 0.24, 0.088);
+      drawEyes(ctx, r, mood, 0.08, 0.24, 0.088, animTime);
       drawCuteMouth(ctx, r, mood, 0.25, 'smile');
       ctx.restore();
     },
@@ -488,15 +509,12 @@ export const CHARACTERS = [
     accent: '#E07A5F',
     traceOutline(ctx, r) {
       ctx.beginPath();
-      // Straw on top
       ctx.moveTo(-r * 0.12, -r * 0.52);
       ctx.lineTo(-r * 0.05, -r * 0.96);
       ctx.lineTo(r * 0.18, -r * 0.94);
       ctx.lineTo(r * 0.12, -r * 0.52);
-      // Cup dome lid
       ctx.lineTo(r * 0.64, -r * 0.52);
       ctx.quadraticCurveTo(r * 0.72, -r * 0.52, r * 0.7, -r * 0.36);
-      // Tapered cup body
       ctx.lineTo(r * 0.52, r * 0.78);
       ctx.quadraticCurveTo(r * 0.48, r * 0.9, r * 0.32, r * 0.9);
       ctx.lineTo(-r * 0.32, r * 0.9);
@@ -505,43 +523,39 @@ export const CHARACTERS = [
       ctx.quadraticCurveTo(-r * 0.72, -r * 0.52, -r * 0.64, -r * 0.52);
       ctx.closePath();
     },
-    draw(ctx, r, mood = 'normal') {
+    draw(ctx, r, mood = 'normal', animTime = 0) {
       const lw = Math.max(3, r * 0.075);
       ctx.save();
+      applyAliveSquish(ctx, animTime, 9, 0.04);
       this.traceOutline(ctx, r);
       ctx.fillStyle = '#F7D7B5';
       ctx.fill();
 
-      // Clip interior details
       ctx.save();
       ctx.clip();
-      // Cream top layer
       ctx.fillStyle = '#FFF9F0';
       ctx.fillRect(-r, -r * 0.54, r * 2, r * 0.32);
-      // Pink straw
       ctx.fillStyle = '#FF7EB3';
       ctx.fillRect(-r * 0.2, -r * 1.0, r * 0.45, r * 0.52);
-      // Boba pearls at bottom
       ctx.fillStyle = '#4A2E4B';
       const pearls = [
         [-0.28, 0.74], [-0.08, 0.78], [0.12, 0.75], [0.3, 0.72],
         [-0.18, 0.6], [0.04, 0.62], [0.22, 0.58],
       ];
-      pearls.forEach(([px, py]) => {
+      pearls.forEach(([px, py], idx) => {
+        const bob = Math.sin(animTime * 8 + idx) * r * 0.025;
         ctx.beginPath();
-        ctx.arc(r * px, r * py, r * 0.085, 0, Math.PI * 2);
+        ctx.arc(r * px, r * py + bob, r * 0.085, 0, Math.PI * 2);
         ctx.fill();
       });
       ctx.restore();
 
-      // Re-stroke outline cleanly
       this.traceOutline(ctx, r);
       ctx.lineWidth = lw;
       ctx.strokeStyle = OUTLINE_COLOR;
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Lid rim line
       ctx.beginPath();
       ctx.moveTo(-r * 0.66, -r * 0.36);
       ctx.lineTo(r * 0.66, -r * 0.36);
@@ -549,14 +563,14 @@ export const CHARACTERS = [
       ctx.stroke();
 
       drawBlush(ctx, r, 0.22, 0.36);
-      drawEyes(ctx, r, mood, 0.08, 0.22, 0.085);
+      drawEyes(ctx, r, mood, 0.08, 0.22, 0.085, animTime);
       drawCuteMouth(ctx, r, mood, 0.24, 'smile');
       ctx.restore();
     },
   },
 ];
 
-// Special Bonus Character (restores +1 heart on Perfect/Great or gives huge bonus!)
+// Bonus Heart Character
 export const BONUS_CHARACTER = {
   id: 'golden_mochi',
   name: 'Altın Mochi',
@@ -564,7 +578,6 @@ export const BONUS_CHARACTER = {
   isBonus: true,
   traceOutline(ctx, r) {
     ctx.beginPath();
-    // Little crown on top of round mochi!
     ctx.moveTo(-r * 0.34, -r * 0.56);
     ctx.lineTo(-r * 0.42, -r * 0.94);
     ctx.lineTo(-r * 0.14, -r * 0.76);
@@ -572,14 +585,14 @@ export const BONUS_CHARACTER = {
     ctx.lineTo(r * 0.14, -r * 0.76);
     ctx.lineTo(r * 0.42, -r * 0.94);
     ctx.lineTo(r * 0.34, -r * 0.56);
-    // Plump mochi body
     ctx.bezierCurveTo(r * 1.05, -r * 0.35, r * 1.02, r * 0.84, 0, r * 0.84);
     ctx.bezierCurveTo(-r * 1.02, r * 0.84, -r * 1.05, -r * 0.35, -r * 0.34, -r * 0.56);
     ctx.closePath();
   },
-  draw(ctx, r, mood = 'normal') {
+  draw(ctx, r, mood = 'normal', animTime = 0) {
     const lw = Math.max(3, r * 0.075);
     ctx.save();
+    applyAliveSquish(ctx, animTime, 11, 0.055);
     this.traceOutline(ctx, r);
     const grad = ctx.createRadialGradient(-r * 0.2, -r * 0.1, r * 0.1, 0, r * 0.1, r);
     grad.addColorStop(0, '#FFF8C9');
@@ -592,15 +605,146 @@ export const BONUS_CHARACTER = {
     ctx.lineJoin = 'round';
     ctx.stroke();
 
-    // Little heart gem on crown
     ctx.fillStyle = '#FF5D8F';
     ctx.beginPath();
     ctx.arc(0, -r * 0.7, r * 0.08, 0, Math.PI * 2);
     ctx.fill();
 
     drawBlush(ctx, r, 0.24, 0.46, 'rgba(255, 110, 140, 0.75)');
-    drawEyes(ctx, r, mood, 0.06, 0.28, 0.095);
+    drawEyes(ctx, r, mood, 0.06, 0.28, 0.095, animTime);
     drawCuteMouth(ctx, r, mood, 0.24, 'cat');
+    ctx.restore();
+  },
+};
+
+// NEW: Mischievous Bomb Puff (DON'T TAP! Trap!)
+export const BOMB_CHARACTER = {
+  id: 'bomb_puff',
+  name: 'Bomba Puf',
+  accent: '#E63946',
+  isBomb: true,
+  traceOutline(ctx, r) {
+    // Round bomb with fuse cap on top
+    ctx.beginPath();
+    ctx.arc(0, r * 0.06, r * 0.82, 0, Math.PI * 2);
+    ctx.closePath();
+  },
+  draw(ctx, r, mood = 'angry', animTime = 0) {
+    const lw = Math.max(3, r * 0.075);
+    ctx.save();
+    // Pulsing danger wobble!
+    const pulse = 1 + Math.sin(animTime * 22) * 0.05;
+    ctx.scale(pulse, pulse);
+
+    // Fuse stem + animated fiery spark!
+    ctx.strokeStyle = OUTLINE_COLOR;
+    ctx.lineWidth = Math.max(3, r * 0.09);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.74);
+    ctx.quadraticCurveTo(r * 0.18, -r * 1.05, r * 0.36, -r * 0.96);
+    ctx.stroke();
+
+    // Animated flame spark at tip of fuse
+    const sparkR = r * (0.18 + Math.sin(animTime * 35) * 0.06);
+    ctx.fillStyle = '#FF4D4D';
+    ctx.beginPath();
+    ctx.arc(r * 0.38, -r * 0.96, sparkR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FFE45E';
+    ctx.beginPath();
+    ctx.arc(r * 0.38, -r * 0.96, sparkR * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fuse cap
+    ctx.fillStyle = '#6D597A';
+    ctx.strokeStyle = OUTLINE_COLOR;
+    ctx.lineWidth = lw * 0.8;
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.22, -r * 0.84, r * 0.44, r * 0.2, r * 0.06);
+    ctx.fill();
+    ctx.stroke();
+
+    // Bomb body (dark plum-crimson gradient)
+    this.traceOutline(ctx, r);
+    const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.15, r * 0.1, 0, r * 0.06, r * 0.88);
+    grad.addColorStop(0, '#59416B');
+    grad.addColorStop(0.7, '#352245');
+    grad.addColorStop(1, '#241530');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = '#FF4D6D';
+    ctx.stroke();
+
+    // Danger shine
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.32, -r * 0.25, r * 0.16, r * 0.09, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawEyes(ctx, r, mood === 'dizzy' ? 'dizzy' : 'angry', 0.06, 0.28, 0.11, animTime);
+
+    // Cheeky zig-zag grin
+    ctx.strokeStyle = '#FFE45E';
+    ctx.lineWidth = Math.max(2.5, r * 0.055);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.24, r * 0.34);
+    ctx.lineTo(-r * 0.12, r * 0.26);
+    ctx.lineTo(0, r * 0.36);
+    ctx.lineTo(r * 0.12, r * 0.26);
+    ctx.lineTo(r * 0.24, r * 0.34);
+    ctx.stroke();
+    ctx.restore();
+  },
+};
+
+// NEW: Giant Boss Mochi (RAPID TAP / MASH BOSS!)
+export const BOSS_CHARACTER = {
+  id: 'boss_king',
+  name: 'Kral Mochi',
+  accent: '#9B5DE5',
+  isBoss: true,
+  traceOutline(ctx, r) {
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.42, -r * 0.56);
+    ctx.lineTo(-r * 0.52, -r * 1.02);
+    ctx.lineTo(-r * 0.18, -r * 0.78);
+    ctx.lineTo(0, -r * 1.08);
+    ctx.lineTo(r * 0.18, -r * 0.78);
+    ctx.lineTo(r * 0.52, -r * 1.02);
+    ctx.lineTo(r * 0.42, -r * 0.56);
+    ctx.bezierCurveTo(r * 1.12, -r * 0.3, r * 1.08, r * 0.88, 0, r * 0.88);
+    ctx.bezierCurveTo(-r * 1.08, r * 0.88, -r * 1.12, -r * 0.3, -r * 0.42, -r * 0.56);
+    ctx.closePath();
+  },
+  draw(ctx, r, mood = 'normal', animTime = 0) {
+    const lw = Math.max(3.5, r * 0.075);
+    ctx.save();
+    applyAliveSquish(ctx, animTime, 14, 0.06);
+    this.traceOutline(ctx, r);
+    const grad = ctx.createRadialGradient(-r * 0.2, -r * 0.1, r * 0.1, 0, r * 0.1, r * 1.1);
+    grad.addColorStop(0, '#E8C5FF');
+    grad.addColorStop(0.65, '#B57BFF');
+    grad.addColorStop(1, '#7B2CBF');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = OUTLINE_COLOR;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // Golden crown gems
+    ctx.fillStyle = '#FFE45E';
+    [-0.22, 0, 0.22].forEach((gx) => {
+      ctx.beginPath();
+      ctx.arc(r * gx, -r * 0.68, r * 0.075, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    drawBlush(ctx, r, 0.26, 0.48, 'rgba(255, 130, 175, 0.7)');
+    drawEyes(ctx, r, mood, 0.06, 0.28, 0.105, animTime);
+    drawCuteMouth(ctx, r, mood, 0.26, 'cat');
     ctx.restore();
   },
 };

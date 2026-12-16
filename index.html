@@ -42,22 +42,27 @@
     <!-- Fullscreen Playfield Canvas -->
     <canvas id="gameCanvas" aria-label="bequick oyun alanı"></canvas>
 
-    <!-- Top Gameplay HUD -->
+    <!-- Top Gameplay HUD (Clean 2-row mobile-friendly layout) -->
     <header id="hud" class="hud hidden">
-      <div class="hud-left">
-        <div id="livesDisplay" class="lives-pill" aria-label="Canlar"></div>
+      <div class="hud-top-row">
+        <div class="hud-left">
+          <div id="livesDisplay" class="lives-pill" aria-label="Canlar"></div>
+          <div id="levelPill" class="level-pill">Lv.1</div>
+        </div>
+
+        <div class="hud-right">
+          <button id="hudMusicBtn" class="icon-btn hud-btn" aria-label="Müziği aç/kapat" title="Müzik">🎵</button>
+          <button id="hudSoundBtn" class="icon-btn hud-btn" aria-label="Sesi aç/kapat" title="Ses">🔊</button>
+          <button id="pauseBtn" class="icon-btn hud-btn" aria-label="Duraklat" title="Duraklat">⏸</button>
+        </div>
       </div>
 
-      <div class="hud-center">
+      <div class="hud-score-row">
         <div id="scoreDisplay" class="score-value">0</div>
-        <div id="comboBadge" class="combo-badge hidden">x2 COMBO</div>
-      </div>
-
-      <div class="hud-right">
-        <div id="levelPill" class="level-pill">Lv.1</div>
-        <button id="hudMusicBtn" class="icon-btn" aria-label="Müziği aç/kapat" title="Müzik">🎵</button>
-        <button id="hudSoundBtn" class="icon-btn" aria-label="Sesi aç/kapat" title="Ses">🔊</button>
-        <button id="pauseBtn" class="icon-btn" aria-label="Duraklat" title="Duraklat">⏸</button>
+        <div class="hud-badges-line">
+          <div id="comboBadge" class="combo-badge hidden">x2 COMBO</div>
+          <div id="rivalPill" class="rival-pill hidden">🎯 1.000</div>
+        </div>
       </div>
     </header>
 
@@ -101,6 +106,16 @@
             placeholder="Oyuncu adın..."
             data-i18n-placeholder="namePlaceholder"
           />
+        </div>
+
+        <!-- Mode Selector: Classic Random vs Daily Seeded Race -->
+        <div class="mode-switch" role="tablist" aria-label="Oyun modu">
+          <button id="modeClassicBtn" class="mode-btn active" type="button" data-mode="classic" data-i18n="modeClassic">
+            🎮 Klasik
+          </button>
+          <button id="modeDailyBtn" class="mode-btn" type="button" data-mode="daily" data-i18n="modeDaily">
+            🏆 Günlük Yarış
+          </button>
         </div>
 
         <!-- Primary Action Buttons -->
@@ -148,21 +163,21 @@
             <span class="rule-emoji">🎯</span>
             <div>
               <strong data-i18n="rule1Title">Tam İzine Oturt!</strong>
-              <p data-i18n="rule1Desc">Sevimli karakter üzerine gelirken kesikli çizgiye tam oturduğu anda ekrana dokun!</p>
+              <p data-i18n="rule1Desc">Sevimli karakter kesikli çizgiye tam oturduğunda dokun. Mor <b>x2</b> gelirse iki kez hızlı dokun!</p>
             </div>
           </li>
           <li>
-            <span class="rule-emoji">❤️</span>
+            <span class="rule-emoji">💣</span>
             <div>
-              <strong data-i18n="rule2Title">3 Canın Var</strong>
-              <p data-i18n="rule2Desc">Çok erken, çok geç basarsan veya kaçırırsan 1 can gider. Altın Mochi yakalarsan +1 can kazanırsın!</p>
+              <strong data-i18n="rule2Title">Bomba, Boss & Kaydır!</strong>
+              <p data-i18n="rule2Desc"><b>💣 Bomba Puf</b>'a sakın dokunma! <b>👑 Kral Boss</b> gelince hızla aban, <b>➡️ Ok</b> gelince o yöne kaydır!</p>
             </div>
           </li>
           <li>
             <span class="rule-emoji">🌈</span>
             <div>
-              <strong data-i18n="rule3Title">Kombo & Fever Modu</strong>
-              <p data-i18n="rule3Desc">Üst üste 5 isabet yaparsan Fever x2 başlar! Her 5 yakalamada oyun hızlanır ve yeni hareketler açılır.</p>
+              <strong data-i18n="rule3Title">3 Can, Fever & Günlük Yarış</strong>
+              <p data-i18n="rule3Desc">Altın Mochi +1 can verir! 5 kombo Fever x2 açar. <b>Günlük Yarış</b>'ta herkes aynı zorlu sırayla yarışır!</p>
             </div>
           </li>
         </ul>

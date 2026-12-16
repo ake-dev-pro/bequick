@@ -101,38 +101,49 @@ body {
   top: 0;
   left: 0;
   right: 0;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 10px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 6px;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 6px;
   pointer-events: none;
   z-index: 10;
+}
+
+.hud-top-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .hud-left, .hud-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   pointer-events: auto;
+  flex-shrink: 0;
 }
 
-.hud-center {
+.hud-score-row {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   pointer-events: none;
 }
 
 .lives-pill {
   display: flex;
   align-items: center;
-  gap: 4px;
-  background: rgba(255, 255, 255, 0.88);
-  border: 3px solid var(--ink);
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 2.5px solid var(--ink);
   border-radius: 999px;
-  padding: 5px 11px;
-  font-size: 18px;
-  box-shadow: 0 4px 0 rgba(74, 46, 75, 0.14);
+  padding: 4px 9px;
+  font-size: 16px;
+  line-height: 1.1;
+  box-shadow: 0 3px 0 rgba(74, 46, 75, 0.14);
 }
 
 .heart-icon {
@@ -148,27 +159,53 @@ body {
 
 .score-value {
   font-family: var(--font-display);
-  font-size: 34px;
+  font-size: 36px;
   font-weight: 700;
   line-height: 1;
   color: #FFFFFF;
   -webkit-text-stroke: 2.5px var(--ink);
   text-shadow: 0 4px 0 var(--ink);
   letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.hud-badges-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
 }
 
 .combo-badge {
-  margin-top: 4px;
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 700;
-  padding: 3px 10px;
+  padding: 3px 12px;
   border-radius: 999px;
   background: var(--yellow);
   color: var(--ink);
   border: 2.5px solid var(--ink);
   box-shadow: 0 3px 0 rgba(74, 46, 75, 0.2);
+  white-space: nowrap;
   animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rival-pill {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  white-space: nowrap;
+}
+
+.rival-pill.beaten {
+  background: #2EC4B6;
+  color: #FFFFFF;
 }
 
 .combo-badge.fever {
@@ -179,28 +216,37 @@ body {
 
 .level-pill {
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   background: #FFF3B0;
-  border: 3px solid var(--ink);
+  border: 2.5px solid var(--ink);
   border-radius: 999px;
-  padding: 5px 10px;
+  padding: 4px 9px;
+  line-height: 1.1;
+  white-space: nowrap;
   box-shadow: 0 3px 0 rgba(74, 46, 75, 0.14);
 }
 
 .icon-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 14px;
-  border: 3px solid var(--ink);
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  border: 2.5px solid var(--ink);
   background: rgba(255, 255, 255, 0.92);
-  font-size: 18px;
+  font-size: 17px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 3.5px 0 var(--ink);
   transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.hud-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  font-size: 15px;
 }
 
 .icon-btn:active {
@@ -460,6 +506,36 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #F4ECFA;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 4px;
+}
+
+.mode-btn {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 7px 8px;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, transform 0.1s;
+}
+
+.mode-btn.active {
+  background: #FFFFFF;
+  color: var(--pink-dark);
+  border-color: var(--pink);
+  box-shadow: 0 2px 0 rgba(74, 46, 75, 0.12);
 }
 
 .menu-footer {

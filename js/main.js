@@ -30,10 +30,12 @@ const I18N = {
     tagline: 'Tam isabetle yakala, refleksini kanıtla! ⚡',
     yourBest: 'En İyi Skorun',
     namePlaceholder: 'Oyuncu adın...',
+    modeClassic: '🎮 Klasik',
+    modeDaily: '🏆 Günlük Yarış',
     playBtn: 'OYNA! ▶',
     leaderboardBtn: '🏆 Skor Tablosu',
     howToPlayBtn: '❓ Nasıl Oynanır',
-    footerTip: 'Mobil: Ekrana dokun · PC: Tıkla veya Boşluk (Space)',
+    footerTip: 'Dokun · Çift Dokun · Kaydır · Bombadan Kaç! ⚡',
     pausedTitle: 'Duraklatıldı ⏸',
     pausedDesc: 'Bir nefes al, hazırsan devam edelim!',
     resumeBtn: 'Devam Et ▶',
@@ -41,11 +43,11 @@ const I18N = {
     menuBtn: 'Ana Menü 🏠',
     howTitle: 'Nasıl Oynanır? ✨',
     rule1Title: 'Tam İzine Oturt!',
-    rule1Desc: 'Sevimli karakter üzerine gelirken kesikli çizgiye tam oturduğu anda ekrana dokun!',
-    rule2Title: '3 Canın Var',
-    rule2Desc: 'Çok erken, çok geç basarsan veya kaçırırsan 1 can gider. Altın Mochi yakalarsan +1 can kazanırsın!',
-    rule3Title: 'Kombo & Fever Modu',
-    rule3Desc: 'Üst üste 5 isabet yaparsan Fever x2 başlar! Her 5 yakalamada oyun hızlanır ve yeni hareketler açılır.',
+    rule1Desc: 'Sevimli karakter kesikli çizgiye tam oturduğunda dokun. Mor x2 gelirse iki kez hızlı dokun!',
+    rule2Title: 'Bomba, Boss & Kaydır!',
+    rule2Desc: '💣 Bomba Puf\'a sakın dokunma! 👑 Kral Boss gelince hızla aban, ➡️ Ok gelince o yöne kaydır!',
+    rule3Title: '3 Can, Fever & Günlük Yarış',
+    rule3Desc: 'Altın Mochi +1 can verir! 5 kombo Fever x2 açar. Günlük Yarış\'ta herkes aynı zorlu sırayla yarışır!',
     gotItBtn: 'Anladım! 🚀',
     lbTitle: '🏆 Skor Tablosu',
     lbHint: 'Skorunu paylaşıp arkadaşlarına meydan oku!',
@@ -79,10 +81,12 @@ const I18N = {
     tagline: 'Catch on the mark, prove your reflexes! ⚡',
     yourBest: 'Your Best Score',
     namePlaceholder: 'Your nickname...',
+    modeClassic: '🎮 Classic',
+    modeDaily: '🏆 Daily Race',
     playBtn: 'PLAY! ▶',
     leaderboardBtn: '🏆 Leaderboard',
     howToPlayBtn: '❓ How to Play',
-    footerTip: 'Mobile: Tap screen · PC: Click or Spacebar',
+    footerTip: 'Tap · Double Tap · Swipe · Dodge Bombs! ⚡',
     pausedTitle: 'Paused ⏸',
     pausedDesc: 'Take a breather, ready when you are!',
     resumeBtn: 'Resume ▶',
@@ -90,11 +94,11 @@ const I18N = {
     menuBtn: 'Main Menu 🏠',
     howTitle: 'How to Play ✨',
     rule1Title: 'Match the Outline!',
-    rule1Desc: 'Tap anywhere the exact moment the incoming cutie fits inside the dashed outline!',
-    rule2Title: '3 Hearts',
-    rule2Desc: 'Tap too early, too late, or miss and lose 1 heart. Catch Golden Mochi to restore +1 heart!',
-    rule3Title: 'Combo & Fever Mode',
-    rule3Desc: '5 hits in a row activates Fever x2! Every 5 catches speeds up the game and unlocks new QTE moves.',
+    rule1Desc: 'Tap when the character fits the dashed outline. Purple x2 means quick Double Tap!',
+    rule2Title: 'Bombs, Boss & Swipes!',
+    rule2Desc: 'DON\'T tap 💣 Bomb Puff! Mash rapidly on 👑 Boss King, and swipe on ➡️ Arrows!',
+    rule3Title: '3 Hearts, Fever & Daily Race',
+    rule3Desc: 'Golden Mochi heals +1 heart! 5 combo triggers Fever x2. Daily Race gives everyone the exact same sequence!',
     gotItBtn: 'Got it! 🚀',
     lbTitle: '🏆 Leaderboard',
     lbHint: 'Share your score link to challenge friends!',
@@ -124,7 +128,10 @@ const hud = document.getElementById('hud');
 const livesDisplay = document.getElementById('livesDisplay');
 const scoreDisplay = document.getElementById('scoreDisplay');
 const comboBadge = document.getElementById('comboBadge');
+const rivalPill = document.getElementById('rivalPill');
 const levelPill = document.getElementById('levelPill');
+const modeClassicBtn = document.getElementById('modeClassicBtn');
+const modeDailyBtn = document.getElementById('modeDailyBtn');
 
 const menuScreen = document.getElementById('menuScreen');
 const challengeBanner = document.getElementById('challengeBanner');
@@ -153,6 +160,9 @@ let prevHudScore = 0;
 
 // State
 let lang = localStorage.getItem('bequick_lang') || 'tr';
+let selectedMode = 'classic';
+let rivalTargetScore = 0;
+let rivalTargetName = '';
 let profile = getPlayerProfile();
 let lastRunSummary = null;
 let lastEntryId = null;
@@ -300,16 +310,39 @@ function renderHud({ score, lives, maxLives, level, combo, fever }) {
   } else {
     comboBadge.classList.add('hidden');
   }
+
+  // Live Rival / Best target pill
+  if (rivalTargetScore > 0) {
+    rivalPill.classList.remove('hidden');
+    if (score > rivalTargetScore) {
+      rivalPill.classList.add('beaten');
+      rivalPill.textContent = lang === 'tr' ? '🔥 REKOR!' : '🔥 BEATEN!';
+    } else {
+      rivalPill.classList.remove('beaten');
+      const prefix = rivalTargetName ? `🎯 ${rivalTargetName}: ` : '🎯 ';
+      rivalPill.textContent = `${prefix}${rivalTargetScore.toLocaleString()}`;
+    }
+  } else {
+    rivalPill.classList.add('hidden');
+  }
 }
 
 function startGame() {
   audio.playButton();
   profile = savePlayerProfile(playerNameInput.value || (lang === 'tr' ? 'Oyuncu' : 'Player'), profile.avatar);
+  if (incomingChallenge) {
+    rivalTargetScore = incomingChallenge.score;
+    rivalTargetName = incomingChallenge.name;
+  } else {
+    rivalTargetScore = getBestScore();
+    rivalTargetName = '';
+  }
+  prevHudScore = 0;
   menuScreen.classList.add('hidden');
   gameOverScreen.classList.add('hidden');
   pauseModal.classList.add('hidden');
   hud.classList.remove('hidden');
-  engine.start();
+  engine.start(selectedMode);
 }
 
 function handleGameOver(summary) {
@@ -411,14 +444,33 @@ async function shareChallenge() {
 
 // ================= EVENTS =================
 function bindEvents() {
-  // Instant zero-delay touch/mouse tap on canvas (with exact tap coordinates for ripple FX!)
+  // Instant zero-delay touch/mouse tap & swipe on canvas!
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const rect = canvas.getBoundingClientRect();
-    engine.handleTap(e.clientX - rect.left, e.clientY - rect.top);
+    engine.handlePointerDown(e.clientX - rect.left, e.clientY - rect.top);
   });
 
-  // Keyboard support (Space / Enter to catch, Esc to pause)
+  canvas.addEventListener('pointermove', (e) => {
+    if (engine.state !== 'playing') return;
+    const rect = canvas.getBoundingClientRect();
+    engine.handlePointerMove(e.clientX - rect.left, e.clientY - rect.top);
+  });
+
+  window.addEventListener('pointerup', () => engine.handlePointerUp());
+  window.addEventListener('pointercancel', () => engine.handlePointerUp());
+
+  // Mode toggle buttons
+  [modeClassicBtn, modeDailyBtn].forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.playButton();
+      selectedMode = btn.getAttribute('data-mode');
+      modeClassicBtn.classList.toggle('active', selectedMode === 'classic');
+      modeDailyBtn.classList.toggle('active', selectedMode === 'daily');
+    });
+  });
+
+  // Keyboard support (Space / Enter to tap, Arrows / WASD to swipe, Esc to pause)
   window.addEventListener('keydown', (e) => {
     if (document.activeElement === playerNameInput) return;
     if (e.code === 'Space' || e.code === 'Enter') {
@@ -426,7 +478,13 @@ function bindEvents() {
         e.preventDefault();
         engine.handleTap();
       }
-    } else if (e.code === 'Escape') {
+    } else if (engine.state === 'playing') {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); engine.handleSwipe('left'); }
+      else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); engine.handleSwipe('right'); }
+      else if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); engine.handleSwipe('up'); }
+      else if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); engine.handleSwipe('down'); }
+    }
+    if (e.code === 'Escape') {
       if (engine.state === 'playing') {
         engine.pause();
         pauseModal.classList.remove('hidden');

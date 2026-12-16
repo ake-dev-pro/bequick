@@ -287,4 +287,31 @@ export class SoundManager {
       this._tone(n, 0.22, 'triangle', 0.13, i * 0.12);
     });
   }
+
+  playBombWarning() {
+    this._tone(420, 0.08, 'sawtooth', 0.075, 0, 360);
+    this._tone(420, 0.08, 'sawtooth', 0.075, 0.1, 320);
+  }
+
+  playBombExplosion() {
+    this._tone(160, 0.34, 'sawtooth', 0.16, 0, 38);
+    this._noiseTick(0.22, 0.12);
+    this._tone(95, 0.3, 'triangle', 0.14, 0.04, 32);
+  }
+
+  playMashHit(hits, goal) {
+    const ratio = Math.min(1, hits / Math.max(1, goal));
+    const freq = 420 + ratio * 660;
+    this._tone(freq, 0.075, 'triangle', 0.14, 0, freq * 1.18);
+  }
+
+  playDoubleCrack() {
+    this._tone(660, 0.09, 'triangle', 0.15, 0, 920);
+  }
+
+  playEventAlert() {
+    this._tone(660, 0.09, 'square', 0.07, 0);
+    this._tone(880, 0.09, 'square', 0.07, 0.085);
+    this._tone(1174.66, 0.16, 'triangle', 0.12, 0.17);
+  }
 }
