@@ -10,5 +10,5 @@
 - **Kolaydan Zora İlerleme:** Her 5 yakalamada seviye atlanır; hız artar ve yeni QTE hareketleri açılır (*Yaklaşma, Zıplama, Kayma, Düşme, Dönerek Gelme, Süper Hız*).
 - **Skor Tablosu & Meydan Okuma Linki 🔗:** Skorlar tarayıcıda saklanır. Oyun sonunda **"Meydan Oku"** butonuna basıp linki WhatsApp/Discord'dan arkadaşlarına atabilirsin — linki açan kişi senin skorunu kendi tablosunda hedef olarak görür!
 
-Oynamak için `https://ake-dev-pro.github.io/bequick/`
+Oynamak için https://ake-dev-pro.github.io/bequick/
 
