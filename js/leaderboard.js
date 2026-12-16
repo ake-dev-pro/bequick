@@ -16,7 +16,10 @@ const SEED_SCORES = [
   { id: 'seed_5', name: 'PamukBulut', score: 650, level: 2, maxCombo: 3, accuracy: 78, avatar: '☁️', isBot: true },
 ];
 
-export const AVATARS = ['🐱', '🐰', '🐻', '⭐', '☁️', '🐸', '🍞', '🧋'];
+export const AVATARS = [
+  '🐱', '🐰', '🐻', '🐼', '🦊', '🐸', '🐥', '🦄',
+  '🐙', '🦋', '⭐', '☁️', '🍓', '🧋', '🍞', '👑',
+];
 
 export function getPlayerProfile() {
   try {

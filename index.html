@@ -18,6 +18,27 @@
 </head>
 <body>
   <div class="app-shell">
+    <!-- PUBLISHER INTRO + DUMMY LOADING SPLASH -->
+    <section id="splashScreen" class="splash-screen" aria-label="Giriş ekranı">
+      <!-- Phase 1: akepunch Publisher Intro -->
+      <div id="splashPublisher" class="splash-stage">
+        <img src="./assets/akepunch-logo.svg" alt="akepunch" class="publisher-logo" />
+        <div class="splash-presents" data-i18n="presents">SUNAR ✨</div>
+      </div>
+
+      <!-- Phase 2: bequick Dummy Loading Screen -->
+      <div id="splashLoading" class="splash-stage hidden">
+        <img src="./assets/icon.svg" alt="bequick logosu" class="loading-game-icon" />
+        <div class="loading-game-title">be<span>quick</span></div>
+        <div class="loading-bar-track">
+          <div id="loadingBarFill" class="loading-bar-fill"></div>
+        </div>
+        <div id="loadingStatusText" class="loading-status">Mochi'ler ısıtılıyor... 0%</div>
+      </div>
+
+      <button id="skipSplashBtn" class="splash-skip-btn" type="button" data-i18n="skipIntro">Geç ⏭</button>
+    </section>
+
     <!-- Fullscreen Playfield Canvas -->
     <canvas id="gameCanvas" aria-label="bequick oyun alanı"></canvas>
 
@@ -34,6 +55,7 @@
 
       <div class="hud-right">
         <div id="levelPill" class="level-pill">Lv.1</div>
+        <button id="hudMusicBtn" class="icon-btn" aria-label="Müziği aç/kapat" title="Müzik">🎵</button>
         <button id="hudSoundBtn" class="icon-btn" aria-label="Sesi aç/kapat" title="Ses">🔊</button>
         <button id="pauseBtn" class="icon-btn" aria-label="Duraklat" title="Duraklat">⏸</button>
       </div>
@@ -43,7 +65,10 @@
     <section id="menuScreen" class="overlay-screen">
       <div class="top-utility-bar">
         <button id="langToggleBtn" class="mini-pill-btn" aria-label="Dil değiştir">TR / EN</button>
-        <button id="menuSoundBtn" class="icon-btn" aria-label="Sesi aç/kapat">🔊</button>
+        <div class="utility-right">
+          <button id="menuMusicBtn" class="icon-btn" aria-label="Müziği aç/kapat" title="Müzik">🎵</button>
+          <button id="menuSoundBtn" class="icon-btn" aria-label="Sesi aç/kapat" title="Ses">🔊</button>
+        </div>
       </div>
 
       <div class="menu-card">

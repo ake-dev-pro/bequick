@@ -19,6 +19,14 @@ import {
 
 const I18N = {
   tr: {
+    presents: 'SUNAR ✨',
+    skipIntro: 'Geç ⏭',
+    loadingTips: [
+      "Mochi'ler ısıtılıyor...",
+      'Karlı dağlar süsleniyor...',
+      'Bulutlar kabartılıyor...',
+      'Refleksler hazırlanıyor! ⚡',
+    ],
     tagline: 'Tam isabetle yakala, refleksini kanıtla! ⚡',
     yourBest: 'En İyi Skorun',
     namePlaceholder: 'Oyuncu adın...',
@@ -60,6 +68,14 @@ const I18N = {
       `⚡ bequick'te ${s.score} puan yaptım! (Seviye ${s.level}, %${s.avgAccuracy} isabet, ${s.maxCombo} kombo) Beni geçebilir misin?`,
   },
   en: {
+    presents: 'PRESENTS ✨',
+    skipIntro: 'Skip ⏭',
+    loadingTips: [
+      'Warming up Mochis...',
+      'Dusting snowy peaks...',
+      'Fluffing pastel clouds...',
+      'Calibrating reflexes! ⚡',
+    ],
     tagline: 'Catch on the mark, prove your reflexes! ⚡',
     yourBest: 'Your Best Score',
     namePlaceholder: 'Your nickname...',
@@ -123,7 +139,17 @@ const leaderboardList = document.getElementById('leaderboardList');
 const gameOverScreen = document.getElementById('gameOverScreen');
 const toastEl = document.getElementById('toast');
 
+const splashScreen = document.getElementById('splashScreen');
+const splashPublisher = document.getElementById('splashPublisher');
+const splashLoading = document.getElementById('splashLoading');
+const loadingBarFill = document.getElementById('loadingBarFill');
+const loadingStatusText = document.getElementById('loadingStatusText');
+const skipSplashBtn = document.getElementById('skipSplashBtn');
+
 const soundBtns = [document.getElementById('menuSoundBtn'), document.getElementById('hudSoundBtn')];
+const musicBtns = [document.getElementById('menuMusicBtn'), document.getElementById('hudMusicBtn')];
+const appShell = document.querySelector('.app-shell');
+let prevHudScore = 0;
 
 // State
 let lang = localStorage.getItem('bequick_lang') || 'tr';
@@ -153,6 +179,46 @@ function init() {
   }
 
   bindEvents();
+  runIntroSplash();
+}
+
+function runIntroSplash() {
+  if (!splashScreen) return;
+  let skipped = false;
+  let loadingInterval = null;
+  let phaseTimer = null;
+
+  const finishSplash = () => {
+    if (skipped) return;
+    skipped = true;
+    clearTimeout(phaseTimer);
+    clearInterval(loadingInterval);
+    splashScreen.classList.add('fade-out');
+    setTimeout(() => splashScreen.classList.add('hidden'), 420);
+  };
+
+  skipSplashBtn.addEventListener('click', finishSplash);
+
+  // Phase 1: akepunch publisher logo (~1.4s) -> Phase 2: bequick dummy loading (~1.5s)
+  phaseTimer = setTimeout(() => {
+    if (skipped) return;
+    splashPublisher.classList.add('hidden');
+    splashLoading.classList.remove('hidden');
+
+    const tips = I18N[lang].loadingTips;
+    let pct = 0;
+    loadingInterval = setInterval(() => {
+      if (skipped) return;
+      pct = Math.min(100, pct + 4 + Math.floor(Math.random() * 6));
+      loadingBarFill.style.width = `${pct}%`;
+      const tipIdx = Math.min(tips.length - 1, Math.floor((pct / 100) * tips.length));
+      loadingStatusText.textContent = `${tips[tipIdx]} ${pct}%`;
+      if (pct >= 100) {
+        clearInterval(loadingInterval);
+        setTimeout(finishSplash, 240);
+      }
+    }, 65);
+  }, 1400);
 }
 
 function applyLanguage() {
@@ -194,15 +260,31 @@ function updateBestScoreUI() {
 
 function updateSoundButtons() {
   const icon = audio.muted ? '🔇' : '🔊';
-  soundBtns.forEach((b) => (b.textContent = icon));
+  soundBtns.forEach((b) => {
+    b.textContent = icon;
+    b.classList.toggle('muted-off', audio.muted);
+  });
+  musicBtns.forEach((b) => {
+    b.textContent = audio.bgmEnabled && !audio.muted ? '🎵' : '🎶';
+    b.classList.toggle('muted-off', !audio.bgmEnabled || audio.muted);
+  });
 }
 
 function renderHud({ score, lives, maxLives, level, combo, fever }) {
   scoreDisplay.textContent = score.toLocaleString();
+  if (score > prevHudScore) {
+    scoreDisplay.classList.remove('score-pop');
+    void scoreDisplay.offsetWidth;
+    scoreDisplay.classList.add('score-pop');
+  }
+  prevHudScore = score;
+
   levelPill.textContent = `Lv.${level}`;
+  appShell.classList.toggle('fever-active', Boolean(fever));
 
   // Hearts
   livesDisplay.innerHTML = '';
+  livesDisplay.setAttribute('aria-label', `${lives} / ${maxLives}`);
   for (let i = 0; i < maxLives; i++) {
     const span = document.createElement('span');
     span.className = 'heart-icon' + (i >= lives ? ' lost' : '');
@@ -329,10 +411,11 @@ async function shareChallenge() {
 
 // ================= EVENTS =================
 function bindEvents() {
-  // Instant zero-delay touch/mouse tap on canvas
+  // Instant zero-delay touch/mouse tap on canvas (with exact tap coordinates for ripple FX!)
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    engine.handleTap();
+    const rect = canvas.getBoundingClientRect();
+    engine.handleTap(e.clientX - rect.left, e.clientY - rect.top);
   });
 
   // Keyboard support (Space / Enter to catch, Esc to pause)
@@ -422,10 +505,17 @@ function bindEvents() {
     });
   });
 
-  // Sound toggle
+  // Sound & Music toggles
   soundBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       audio.toggleMute();
+      updateSoundButtons();
+    });
+  });
+
+  musicBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.toggleBgm();
       updateSoundButtons();
     });
   });
